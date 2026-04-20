@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Schouder Tracker" />
+<title>Schouder Herstel Tracker</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg2: #f5f5f3;
+    --bg3: #eeede8;
+    --text: #1a1a1a;
+    --text2: #6b6b6b;
+    --text3: #9e9e9e;
+    --border: rgba(0,0,0,0.12);
+    --border2: rgba(0,0,0,0.22);
+    --radius: 10px;
+    --radius-lg: 14px;
+    --info-bg: #e6f1fb;
+    --info-text: #0c447c;
+    --info-border: #378add;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1e;
+      --bg2: #2c2c2e;
+      --bg3: #3a3a3c;
+      --text: #f2f2f7;
+      --text2: #aeaeb2;
+      --text3: #636366;
+      --border: rgba(255,255,255,0.12);
+      --border2: rgba(255,255,255,0.22);
+      --info-bg: #0c2d4a;
+      --info-text: #85b7eb;
+      --info-border: #185fa5;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg3); color: var(--text); min-height: 100vh; }
+  .app-header { background: var(--bg); border-bottom: 0.5px solid var(--border); padding: 16px 20px 12px; position: sticky; top: 0; z-index: 10; }
+  .app-header h1 { font-size: 20px; font-weight: 600; }
+  .app-header p { font-size: 13px; color: var(--text2); margin-top: 2px; }
+  .tabs { display: flex; background: var(--bg); border-bottom: 0.5px solid var(--border); }
+  .tab { flex: 1; padding: 12px 8px; font-size: 14px; cursor: pointer; border: none; background: none; color: var(--text2); border-bottom: 2px solid transparent; transition: color 0.15s; font-family: inherit; }
+  .tab.active { color: var(--text); border-bottom-color: var(--text); font-weight: 500; }
+  .section { display: none; padding: 16px; max-width: 600px; margin: 0 auto; }
+  .section.active { display: block; }
+  .card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 16px; margin-bottom: 12px; }
+  .field-label { font-size: 13px; color: var(--text2); margin-bottom: 6px; display: block; }
+  .field-row { margin-bottom: 14px; }
+  .field-row:last-child { margin-bottom: 0; }
+  input[type=text], input[type=date], input[type=number], textarea, select {
+    width: 100%; font-size: 15px; font-family: inherit; padding: 10px 12px;
+    border: 0.5px solid var(--border2); border-radius: var(--radius);
+    background: var(--bg2); color: var(--text); outline: none;
+  }
+  input:focus, textarea:focus { border-color: var(--info-border); }
+  textarea { resize: vertical; }
+  .sport-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .sport-btn { padding: 9px 16px; border: 0.5px solid var(--border2); border-radius: var(--radius); font-size: 14px; cursor: pointer; background: var(--bg); color: var(--text); transition: all 0.15s; font-family: inherit; }
+  .sport-btn.active { background: var(--bg3); border-color: var(--text2); font-weight: 500; }
+  .ex-grid { display: grid; grid-template-columns: 1fr 85px 85px 32px; gap: 8px; }
+  .ex-grid-head span { font-size: 11px; color: var(--text3); }
+  .ex-grid-row { margin-bottom: 10px; }
+  .ex-grid-row input { padding: 8px 10px; font-size: 14px; }
+  .prev-hint { font-size: 11px; color: var(--text3); margin-top: 3px; padding-left: 2px; min-height: 16px; }
+  .remove-btn { background: none; border: none; color: var(--text3); cursor: pointer; font-size: 20px; line-height: 1; padding: 6px 4px; margin-top: 2px; }
+  .add-btn { font-size: 14px; color: var(--info-text); cursor: pointer; background: none; border: none; padding: 6px 0; font-family: inherit; }
+  .reaction-scale { display: flex; gap: 6px; flex-wrap: wrap; }
+  .reaction-btn { padding: 8px 14px; border: 0.5px solid var(--border); border-radius: 99px; font-size: 13px; cursor: pointer; background: none; color: var(--text2); transition: all 0.15s; font-family: inherit; }
+  .reaction-btn.active.r0, .reaction-btn.active.r1 { background: #EAF3DE; border-color: #639922; color: #3B6D11; }
+  .reaction-btn.active.r2 { background: #FAEEDA; border-color: #EF9F27; color: #854F0B; }
+  .reaction-btn.active.r3 { background: #FAECE7; border-color: #D85A30; color: #993C1D; }
+  .reaction-btn.active.r4 { background: #FCEBEB; border-color: #E24B4A; color: #A32D2D; }
+  .duration-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .duration-btn { flex: 1; min-width: 120px; padding: 10px 8px; border: 0.5px solid var(--border); border-radius: var(--radius); font-size: 13px; cursor: pointer; background: none; color: var(--text2); text-align: center; transition: all 0.15s; font-family: inherit; }
+  .duration-btn.active { background: var(--info-bg); border-color: var(--info-border); color: var(--info-text); font-weight: 500; }
+  .save-btn { width: 100%; padding: 14px; background: var(--text); color: var(--bg); border: none; border-radius: var(--radius); font-size: 16px; font-weight: 600; cursor: pointer; transition: opacity 0.15s; font-family: inherit; margin-top: 4px; }
+  .save-btn:active { opacity: 0.75; }
+  .copy-bar { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 14px 16px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .copy-bar-info strong { font-size: 14px; font-weight: 500; display: block; margin-bottom: 2px; }
+  .copy-bar-info span { font-size: 12px; color: var(--text2); }
+  .copy-btn { padding: 9px 14px; border: 0.5px solid var(--border2); border-radius: var(--radius); font-size: 13px; cursor: pointer; background: var(--bg2); color: var(--text); white-space: nowrap; font-weight: 500; font-family: inherit; flex-shrink: 0; }
+  .copy-btn:active { opacity: 0.7; }
+  .notice { font-size: 13px; color: #3B6D11; background: #EAF3DE; border-radius: var(--radius); padding: 10px 14px; margin-bottom: 12px; display: none; text-align: center; font-weight: 500; }
+  .session-card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 14px 16px; margin-bottom: 10px; }
+  .session-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+  .session-sport { font-size: 15px; font-weight: 500; }
+  .session-date { font-size: 12px; color: var(--text2); margin-top: 2px; }
+  .session-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 500; margin: 2px 2px 2px 0; }
+  .badge-green { background: #EAF3DE; color: #3B6D11; }
+  .badge-amber { background: #FAEEDA; color: #854F0B; }
+  .badge-red { background: #FCEBEB; color: #A32D2D; }
+  .badge-gray { background: var(--bg2); color: var(--text2); }
+  .exercise-tag { display: inline-block; background: var(--bg2); border-radius: var(--radius); padding: 3px 9px; font-size: 12px; margin: 2px; color: var(--text2); }
+  .delete-btn { background: none; border: 0.5px solid var(--border); border-radius: var(--radius); color: var(--text3); cursor: pointer; font-size: 12px; padding: 5px 10px; font-family: inherit; }
+  .delete-btn:active { color: #A32D2D; }
+  .empty-state { text-align: center; padding: 48px 16px; color: var(--text3); font-size: 14px; line-height: 1.6; }
+  .metric-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+  .metric { background: var(--bg2); border-radius: var(--radius); padding: 14px 12px; }
+  .metric-label { font-size: 11px; color: var(--text2); margin-bottom: 4px; }
+  .metric-value { font-size: 22px; font-weight: 600; }
+  .section-title { font-size: 15px; font-weight: 600; margin-bottom: 12px; }
+  .mini-chart { height: 80px; display: flex; align-items: flex-end; gap: 4px; }
+  .mini-chart-labels { display: flex; justify-content: space-between; margin-top: 4px; }
+  .mini-chart-labels span { font-size: 11px; color: var(--text3); }
+  .mem-grid { display: grid; grid-template-columns: 1fr 80px 80px; gap: 6px; }
+  .mem-grid-head span { font-size: 11px; color: var(--text3); }
+  .mem-row { display: contents; }
+  .mem-row > span { font-size: 13px; padding: 6px 0; border-bottom: 0.5px solid var(--border); }
+  .mem-row > span:first-child { font-weight: 500; }
+  .mem-row > span:not(:first-child) { color: var(--text2); }
+  .sport-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 0.5px solid var(--border); font-size: 14px; }
+  .sport-row span:last-child { color: var(--text2); }
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <h1>🩺 Schouder Herstel</h1>
+  <p>Trainingslogboek &amp; herstel tracker</p>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('log')">Loggen</button>
+  <button class="tab" onclick="switchTab('history')">Geschiedenis</button>
+  <button class="tab" onclick="switchTab('stats')">Statistieken</button>
+</div>
+
+<div id="tab-log" class="section active">
+  <div class="notice" id="save-notice">✓ Sessie opgeslagen!</div>
+  <div id="copy-bar-slot"></div>
+
+  <div class="card">
+    <div class="field-row">
+      <span class="field-label">Datum</span>
+      <input type="date" id="session-date" />
+    </div>
+    <div class="field-row" style="margin-bottom:0;">
+      <span class="field-label">Type sport</span>
+      <div class="sport-btns" id="sport-btns">
+        <button class="sport-btn" onclick="selectSport('Zwemmen')">Zwemmen</button>
+        <button class="sport-btn" onclick="selectSport('Sportschool')">Sportschool</button>
+        <button class="sport-btn" onclick="selectSport('Fysiotherapie')">Fysiotherapie</button>
+        <button class="sport-btn" onclick="selectSport('Anders')">Anders</button>
+      </div>
+    </div>
+    <div id="custom-sport-row" style="display:none; margin-top:10px;">
+      <input type="text" id="custom-sport" placeholder="Omschrijf de activiteit..." />
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <span style="font-size:15px; font-weight:600;">Oefeningen</span>
+    </div>
+    <div class="ex-grid ex-grid-head" style="margin-bottom:6px;">
+      <span>Oefening</span><span>Sets × reps</span><span>Gewicht (kg)</span><span></span>
+    </div>
+    <div id="exercises-list"></div>
+    <button class="add-btn" onclick="addExercise()">+ Oefening toevoegen</button>
+  </div>
+
+  <div class="card">
+    <span class="field-label" style="font-size:15px; font-weight:600; color:var(--text); margin-bottom:4px;">Nareactie tijdens</span>
+    <p style="font-size:12px; color:var(--text3); margin-bottom:12px;">Pijn of ongemak op schaal 0–4</p>
+    <div class="reaction-scale">
+      <button class="reaction-btn r0" onclick="selectDuring(0)">0 – Geen</button>
+      <button class="reaction-btn r1" onclick="selectDuring(1)">1 – Licht</button>
+      <button class="reaction-btn r2" onclick="selectDuring(2)">2 – Matig</button>
+      <button class="reaction-btn r3" onclick="selectDuring(3)">3 – Sterk</button>
+      <button class="reaction-btn r4" onclick="selectDuring(4)">4 – Ernstig</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <span class="field-label" style="font-size:15px; font-weight:600; color:var(--text); margin-bottom:4px;">Nareactie na oefening</span>
+    <p style="font-size:12px; color:var(--text3); margin-bottom:12px;">Hoe lang duurde de nareactie?</p>
+    <div class="duration-btns">
+      <button class="duration-btn" data-val="lt12" onclick="selectAfter('lt12')">Minder dan 12 uur</button>
+      <button class="duration-btn" data-val="12-24" onclick="selectAfter('12-24')">12–24 uur</button>
+      <button class="duration-btn" data-val="gt24" onclick="selectAfter('gt24')">Meer dan 24 uur</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <span class="field-label">Notities (optioneel)</span>
+    <textarea id="notes" rows="3" placeholder="Bijzonderheden, gevoel, context..."></textarea>
+  </div>
+
+  <button class="save-btn" onclick="saveSession()">Sessie opslaan</button>
+  <div style="height:32px;"></div>
+</div>
+
+<div id="tab-history" class="section">
+  <div id="history-list"></div>
+  <div style="height:32px;"></div>
+</div>
+
+<div id="tab-stats" class="section">
+  <div id="stats-content"></div>
+  <div style="height:32px;"></div>
+</div>
+
+<script>
+let state = { sport: '', duringReaction: null, afterReaction: null, exercises: [] };
+let sessions = [];
+let exerciseMemory = {};
+
+function loadData() {
+  try { sessions = JSON.parse(localStorage.getItem('shoulder_sessions') || '[]'); } catch(e) { sessions = []; }
+  try { exerciseMemory = JSON.parse(localStorage.getItem('shoulder_ex_memory') || '{}'); } catch(e) { exerciseMemory = {}; }
+}
+
+function saveData() {
+  localStorage.setItem('shoulder_sessions', JSON.stringify(sessions));
+  localStorage.setItem('shoulder_ex_memory', JSON.stringify(exerciseMemory));
+}
+
+function updateExerciseMemory(exercises) {
+  exercises.forEach(e => {
+    if (!e.name) return;
+    exerciseMemory[e.name.toLowerCase().trim()] = { sets: e.sets, weight: e.weight };
+  });
+}
+
+function getMemory(name) {
+  return exerciseMemory[name.toLowerCase().trim()] || null;
+}
+
+function switchTab(t) {
+  document.querySelectorAll('.tab').forEach((el,i) => el.classList.toggle('active', ['log','history','stats'][i]===t));
+  document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-'+t).classList.add('active');
+  if(t==='history') renderHistory();
+  if(t==='stats') renderStats();
+}
+
+function buildCopyBar() {
+  const slot = document.getElementById('copy-bar-slot');
+  if (!sessions.length) { slot.innerHTML = ''; return; }
+  const last = sessions[0];
+  slot.innerHTML = `<div class="copy-bar">
+    <div class="copy-bar-info">
+      <strong>${esc(last.sport)} — ${formatDate(last.date)}</strong>
+      <span>${last.exercises.length} oefening${last.exercises.length!==1?'en':''} gelogd</span>
+    </div>
+    <button class="copy-btn" onclick="copySession(${last.id})">Kopieer ↑</button>
+  </div>`;
+}
+
+function copySession(id) {
+  const s = sessions.find(x => x.id === id);
+  if (!s) return;
+  switchTab('log');
+  selectSport(s.sport);
+  if (s.duringReaction !== null) selectDuring(s.duringReaction);
+  if (s.afterReaction) selectAfter(s.afterReaction);
+  state.exercises = s.exercises.map(e => ({ ...e, id: Date.now() + Math.random() }));
+  renderExercises();
+  document.getElementById('notes').value = '';
+  window.scrollTo(0,0);
+}
+
+function selectSport(s) {
+  const known = ['Zwemmen','Sportschool','Fysiotherapie'];
+  state.sport = s;
+  const label = known.includes(s) ? s : 'Anders';
+  document.querySelectorAll('.sport-btn').forEach(b => b.classList.toggle('active', b.textContent === label));
+  const isCustom = !known.includes(s);
+  document.getElementById('custom-sport-row').style.display = isCustom ? 'block' : 'none';
+  if (isCustom) document.getElementById('custom-sport').value = s === 'Anders' ? '' : s;
+}
+
+function selectDuring(v) {
+  state.duringReaction = v;
+  document.querySelectorAll('.reaction-btn').forEach((b,i) => b.classList.toggle('active', i===v));
+}
+
+function selectAfter(v) {
+  state.afterReaction = v;
+  document.querySelectorAll('.duration-btn').forEach(b => b.classList.toggle('active', b.dataset.val===v));
+}
+
+function addExercise(prefill) {
+  state.exercises.push({ id: Date.now() + Math.random(), name: prefill?.name||'', sets: prefill?.sets||'', weight: prefill?.weight||'' });
+  renderExercises();
+}
+
+function removeExercise(id) {
+  state.exercises = state.exercises.filter(e => e.id !== id);
+  renderExercises();
+}
+
+function renderExercises() {
+  const list = document.getElementById('exercises-list');
+  list.innerHTML = state.exercises.map(e => {
+    const mem = e.name ? getMemory(e.name) : null;
+    const hint = mem ? `Vorige keer: ${mem.sets||'–'} @ ${mem.weight||'–'} kg` : '';
+    return `<div class="ex-grid ex-grid-row" style="margin-bottom:10px;">
+      <div>
+        <input type="text" placeholder="Bijv. rotator cuff" value="${esc(e.name)}"
+          oninput="updateEx(${e.id},'name',this.value);showHint(${e.id},this.value)" />
+        <div class="prev-hint" id="hint-${e.id}">${hint}</div>
+      </div>
+      <input type="text" placeholder="3×12" value="${esc(e.sets)}" oninput="updateEx(${e.id},'sets',this.value)" />
+      <input type="number" placeholder="0" value="${esc(e.weight)}" oninput="updateEx(${e.id},'weight',this.value)" />
+      <button class="remove-btn" onclick="removeExercise(${e.id})">×</button>
+    </div>`;
+  }).join('');
+}
+
+function showHint(id, name) {
+  const mem = name ? getMemory(name) : null;
+  const el = document.getElementById('hint-'+id);
+  if (el) el.textContent = mem ? `Vorige keer: ${mem.sets||'–'} @ ${mem.weight||'–'} kg` : '';
+}
+
+function updateEx(id, field, val) {
+  const ex = state.exercises.find(e => e.id === id);
+  if (ex) ex[field] = val;
+}
+
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+
+function reactionBadge(v) {
+  if (v===null||v===undefined) return '<span class="badge badge-gray">–</span>';
+  const labels=['0 – Geen','1 – Licht','2 – Matig','3 – Sterk','4 – Ernstig'];
+  const cls = v<=1?'badge-green':v===2?'badge-amber':'badge-red';
+  return `<span class="badge ${cls}">${labels[v]}</span>`;
+}
+
+function afterBadge(v) {
+  if(v==='lt12') return '<span class="badge badge-green">Minder dan 12 uur</span>';
+  if(v==='12-24') return '<span class="badge badge-amber">12–24 uur</span>';
+  if(v==='gt24') return '<span class="badge badge-red">Meer dan 24 uur</span>';
+  return '<span class="badge badge-gray">–</span>';
+}
+
+function saveSession() {
+  let sport = state.sport;
+  const known = ['Zwemmen','Sportschool','Fysiotherapie'];
+  if (!known.includes(sport)) sport = document.getElementById('custom-sport').value.trim() || 'Anders';
+  if (!sport) { alert('Selecteer een type sport.'); return; }
+  const dateVal = document.getElementById('session-date').value;
+  if (!dateVal) { alert('Selecteer een datum.'); return; }
+  const exercises = state.exercises.filter(e => e.name.trim());
+  sessions.unshift({ id: Date.now(), date: dateVal, sport, exercises, duringReaction: state.duringReaction, afterReaction: state.afterReaction, notes: document.getElementById('notes').value });
+  updateExerciseMemory(exercises);
+  saveData();
+  const notice = document.getElementById('save-notice');
+  notice.style.display = 'block';
+  setTimeout(() => notice.style.display = 'none', 2500);
+  state = { sport:'', duringReaction:null, afterReaction:null, exercises:[] };
+  document.querySelectorAll('.sport-btn,.reaction-btn,.duration-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('notes').value = '';
+  document.getElementById('custom-sport-row').style.display = 'none';
+  document.getElementById('session-date').value = today();
+  renderExercises();
+  buildCopyBar();
+  addExercise();
+}
+
+function deleteSession(id) {
+  if (!confirm('Sessie verwijderen?')) return;
+  sessions = sessions.filter(s => s.id !== id);
+  saveData();
+  renderHistory();
+  renderStats();
+  buildCopyBar();
+}
+
+function formatDate(d) {
+  if (!d) return '';
+  const [y,m,day] = d.split('-');
+  const months=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+  return `${parseInt(day)} ${months[parseInt(m)-1]} ${y}`;
+}
+
+function today() { return new Date().toISOString().slice(0,10); }
+
+function renderHistory() {
+  const el = document.getElementById('history-list');
+  if (!sessions.length) { el.innerHTML = '<div class="empty-state">Nog geen sessies gelogd.<br>Ga naar "Loggen" om te beginnen.</div>'; return; }
+  el.innerHTML = sessions.map(s => `
+    <div class="session-card">
+      <div class="session-header">
+        <div>
+          <div class="session-sport">${esc(s.sport)}</div>
+          <div class="session-date">${formatDate(s.date)}</div>
+        </div>
+        <div class="session-actions">
+          <button class="copy-btn" style="font-size:12px;padding:6px 10px;" onclick="copySession(${s.id})">Kopieer</button>
+          <button class="delete-btn" onclick="deleteSession(${s.id})">Verwijder</button>
+        </div>
+      </div>
+      <div style="margin-bottom:${s.exercises.length||s.notes?'8px':'0'};">${reactionBadge(s.duringReaction)}${afterBadge(s.afterReaction)}</div>
+      ${s.exercises.length?`<div>${s.exercises.map(e=>`<span class="exercise-tag">${esc(e.name)}${e.sets?' · '+esc(e.sets):''}${e.weight?' @ '+esc(e.weight)+'kg':''}</span>`).join('')}</div>`:''}
+      ${s.notes?`<div style="margin-top:8px;font-size:13px;color:var(--text2);">${esc(s.notes)}</div>`:''}
+    </div>`).join('');
+}
+
+function renderStats() {
+  const el = document.getElementById('stats-content');
+  if (!sessions.length) { el.innerHTML = '<div class="empty-state">Voeg sessies toe om statistieken te zien.</div>'; return; }
+  const withR = sessions.filter(s=>s.duringReaction!==null);
+  const avg = withR.length ? (withR.reduce((a,b)=>a+b.duringReaction,0)/withR.length).toFixed(1) : '–';
+  const sportCount = {};
+  sessions.forEach(s=>{sportCount[s.sport]=(sportCount[s.sport]||0)+1;});
+  const topSport = Object.entries(sportCount).sort((a,b)=>b[1]-a[1])[0];
+  const recent = [...sessions].reverse().slice(-12);
+  const barColors = ['#639922','#97C459','#EF9F27','#D85A30','#E24B4A'];
+  const memEntries = Object.entries(exerciseMemory).slice(0,10);
+
+  el.innerHTML = `
+    <div class="metric-grid">
+      <div class="metric"><div class="metric-label">Sessies</div><div class="metric-value">${sessions.length}</div></div>
+      <div class="metric"><div class="metric-label">Gem. reactie</div><div class="metric-value">${avg}</div></div>
+      <div class="metric"><div class="metric-label">Meest gedaan</div><div class="metric-value" style="font-size:14px;margin-top:4px;">${topSport?topSport[0]:'–'}</div></div>
+    </div>
+    <div class="card">
+      <div class="section-title">Nareactie trend</div>
+      <div class="mini-chart">
+        ${recent.map(s=>{const v=s.duringReaction??0;const h=Math.max(6,Math.round((v/4)*68));return`<div style="height:${h}px;background:${barColors[v]};flex:1;border-radius:3px 3px 0 0;" title="${formatDate(s.date)}: ${v}"></div>`;}).join('')}
+      </div>
+      <div class="mini-chart-labels"><span>Oudste</span><span>Meest recent</span></div>
+    </div>
+    ${memEntries.length?`<div class="card">
+      <div class="section-title">Oefening geheugen</div>
+      <div class="mem-grid mem-grid-head" style="margin-bottom:4px;"><span>Oefening</span><span>Sets</span><span>Gewicht</span></div>
+      <div class="mem-grid">${memEntries.map(([name,m])=>`
+        <div class="mem-row">
+          <span>${esc(name)}</span>
+          <span>${esc(m.sets||'–')}</span>
+          <span>${m.weight?esc(m.weight)+' kg':'–'}</span>
+        </div>`).join('')}
+      </div>
+    </div>`:''}
+    <div class="card">
+      <div class="section-title">Per sport</div>
+      ${Object.entries(sportCount).map(([s,c])=>`<div class="sport-row"><span>${esc(s)}</span><span>${c} sessie${c>1?'s':''}</span></div>`).join('')}
+    </div>`;
+}
+
+// Init
+loadData();
+document.getElementById('session-date').value = today();
+buildCopyBar();
+addExercise();
+</script>
+</body>
+</html>
